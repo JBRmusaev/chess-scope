@@ -1,1 +1,1 @@
-# chess-scope
+# ChessStats
