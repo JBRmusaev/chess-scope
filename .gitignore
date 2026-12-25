@@ -6,4 +6,5 @@ models/
 reports/
 *.joblib
 backend/test.py
+.vscode/
 
