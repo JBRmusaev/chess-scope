@@ -35,7 +35,19 @@ class Player:
 
 
     def get_data(self) -> dict:
-        """Возвращает базовые данные игрока в виде словаря для ответа API."""
+        """Возвращает базовые данные игрока и список партий для ответа API."""
+        games_summary = []
+        for g in self.games:
+            games_summary.append({
+                "id": g["id"],
+                "speed": g["speed"],
+                "winner": g["winner"],
+                "status": g["status"],
+                "white_user": g["white_user"],
+                "black_user": g["black_user"],
+                "opening": g["opening"] or "Неизвестный дебют",
+            })
+
         return {
             "username": self.username,
             "title": self.title,
@@ -48,6 +60,7 @@ class Player:
             },
             "ratings": self.ratings,
             "analyzed_games_count": len(self.games),
+            "games": games_summary,
         }
 
 
