@@ -1,0 +1,1 @@
+"""Chess-Scope web application."""
