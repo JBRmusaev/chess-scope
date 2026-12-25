@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessStats — Аналитика профиля Lichess</title>
+    <style>
+        :root {
+            --bg-main: #070b14;
+            --bg-card: rgba(14, 21, 36, 0.72);
+            --border-subtle: rgba(186, 220, 255, 0.1);
+            --text-primary: #f4f8ff;
+            --text-secondary: #8ea3c2;
+            --text-muted: #526480;
+            --accent-ice: #38bdf8;
+            --accent-gold: #fbbf24;
+            --glow-ice: rgba(56, 189, 248, 0.18);
+            --glow-gold: rgba(251, 191, 36, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Канвас для плавного снегопада */
+        #snow-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Тонкая сетка */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, rgba(186, 220, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(186, 220, 255, 0.03) 1px, transparent 1px);
+            background-size: 64px 64px;
+            mask-image: radial-gradient(circle at 50% 40%, black 20%, transparent 72%);
+            -webkit-mask-image: radial-gradient(circle at 50% 40%, black 20%, transparent 72%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Мягкое свечение на фоне */
+        .bg-glow {
+            position: fixed;
+            top: 26%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 640px;
+            height: 340px;
+            background: 
+                radial-gradient(ellipse at 35% 50%, var(--glow-ice) 0%, transparent 65%),
+                radial-gradient(ellipse at 65% 50%, var(--glow-gold) 0%, transparent 65%);
+            filter: blur(50px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Верхняя панель навигации */
+        header {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 18px;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 13px;
+            border-radius: 999px;
+            backdrop-filter: blur(8px);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--accent-ice);
+            box-shadow: 0 0 8px var(--accent-ice);
+        }
+
+        /* Центральный блок */
+        main {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 20px 24px 60px;
+            text-align: center;
+            animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent-gold);
+            background: rgba(251, 191, 36, 0.08);
+            border: 1px solid rgba(251, 191, 36, 0.22);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 18px;
+        }
+
+        h1 {
+            font-size: clamp(34px, 5vw, 48px);
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            line-height: 1.12;
+            margin-bottom: 16px;
+            background: linear-gradient(180deg, #ffffff 0%, #bae6fd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            max-width: 490px;
+            margin: 0 auto 36px;
+        }
+
+        /* Поисковая строка */
+        .search-box {
+            background: var(--bg-card);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .search-box:focus-within {
+            border-color: rgba(56, 189, 248, 0.6);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(56, 189, 248, 0.14);
+        }
+
+        .search-icon {
+            padding-left: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 16px;
+            padding: 12px 8px;
+            outline: none;
+            min-width: 0;
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
+        }
+
+        button {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 13px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+            transition: filter 0.2s ease, transform 0.15s ease;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            filter: brightness(1.1);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* Быстрые примеры */
+        .quick-examples {
+            margin-top: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .chip {
+            background: rgba(186, 220, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 4px 11px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chip:hover {
+            color: var(--text-primary);
+            border-color: rgba(56, 189, 248, 0.4);
+            background: rgba(56, 189, 248, 0.08);
+        }
+
+        /* Карточки возможностей */
+        .features {
+            margin-top: 56px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            text-align: left;
+        }
+
+        .feature-item {
+            background: rgba(14, 21, 36, 0.45);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 18px;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .feature-item:hover {
+            border-color: rgba(186, 220, 255, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .feature-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .feature-desc {
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        footer {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 24px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 640px) {
+            .features {
+                grid-template-columns: 1fr;
+            }
+            .search-box {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 10px;
+            }
+            .search-icon {
+                display: none;
+            }
+            input {
+                padding: 12px;
+                text-align: center;
+            }
+            button {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="snow-canvas"></canvas>
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <header>
+        <a href="index.html" class="brand">
+            <span class="brand-icon">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11.5 3a2.5 2.5 0 0 1 2.4 3.2l2.1 2.8a2 2 0 0 1-.4 2.8L14 13l2 5H8l2-5-1.6-1.2a2 2 0 0 1-.4-2.8l2.1-2.8A2.5 2.5 0 0 1 11.5 3z"/>
+                    <path d="M6 21h12"/>
+                </svg>
+            </span>
+            <span>ChessStats</span>
+        </a>
+        <div class="status-pill">
+            <span class="status-dot"></span>
+            <span>Lichess API v2</span>
+        </div>
+    </header>
+
+    <main>
+        <div class="eyebrow">
+            <span>ML Chess Analytics</span>
+        </div>
+        <h1>Глубокий анализ любого игрока Lichess</h1>
+        <p class="subtitle">
+            Введите никнейм, чтобы узнать свой игровой стиль, сравнить себя с гроссмейстерами и проверить профиль на честную игру.
+        </p>
+
+        <form class="search-box" id="search-form">
+            <span class="search-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </span>
+            <input 
+                type="text" 
+                id="username-input" 
+                placeholder="Введите никнейм игрока..." 
+                autocomplete="off" 
+                spellcheck="false" 
+                required
+            >
+            <button type="submit">
+                <span>Анализировать</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </button>
+        </form>
+
+        <div class="quick-examples">
+            <span>Попробуйте:</span>
+            <span class="chip" data-user="GutovAndrey">GutovAndrey</span>
+            <span class="chip" data-user="DrNykterstein">DrNykterstein</span>
+            <span class="chip" data-user="Hikaru">Hikaru</span>
+        </div>
+
+        <div class="features">
+            <div class="feature-item">
+                <div class="feature-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                    Стиль игры
+                </div>
+                <div class="feature-desc">Определение агрессии, склонности к эндшпилю и сходства с гроссмейстерами.</div>
+            </div>
+
+            <div class="feature-item">
+                <div class="feature-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    Античит-скоринг
+                </div>
+                <div class="feature-desc">Оценка вероятности подсказок на основе точности и таймингов ходов.</div>
+            </div>
+
+            <div class="feature-item">
+                <div class="feature-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="3" y1="9" x2="21" y2="9"></line>
+                        <line x1="9" y1="21" x2="9" y2="9"></line>
+                    </svg>
+                    Сводка профиля
+                </div>
+                <div class="feature-desc">Актуальные рейтинги Bullet, Blitz, Rapid и статистика побед в один клик.</div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        ChessStats &bull; Аналитика на базе открытого API Lichess
+    </footer>
+
+    <script>
+        // --- ЛОГИКА ПЕРЕХОДА НА ПРОФИЛЬ ---
+        const form = document.getElementById("search-form");
+        const input = document.getElementById("username-input");
+
+        function goToPlayer(username) {
+            const clean = username.trim();
+            if (clean) {
+                window.location.href = `player.html?user=${encodeURIComponent(clean)}`;
+            }
+        }
+
+        form.addEventListener("submit", function(e) {
+            e.preventDefault();
+            goToPlayer(input.value);
+        });
+
+        document.querySelectorAll(".chip").forEach(chip => {
+            chip.addEventListener("click", function() {
+                const user = this.getAttribute("data-user");
+                input.value = user;
+                goToPlayer(user);
+            });
+        });
+
+        // --- ПЛАВНЫЕ ПАДАЮЩИЕ ЧАСТИЦЫ НА CANVAS ---
+        const canvas = document.getElementById("snow-canvas");
+        const ctx = canvas.getContext("2d");
+        let width, height, flakes;
+
+        function initSnow() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            const count = Math.min(Math.floor(width / 18), 75);
+            flakes = Array.from({ length: count }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 1.8 + 0.6,
+                speedY: Math.random() * 0.6 + 0.25,
+                speedX: Math.random() * 0.4 - 0.2,
+                opacity: Math.random() * 0.45 + 0.15
+            }));
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+            for (const f of flakes) {
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(219, 238, 255, ${f.opacity})`;
+                ctx.fill();
+
+                f.y += f.speedY;
+                f.x += f.speedX;
+
+                if (f.y > height) {
+                    f.y = -5;
+                    f.x = Math.random() * width;
+                }
+                if (f.x > width) f.x = 0;
+                if (f.x < 0) f.x = width;
+            }
+            requestAnimationFrame(drawSnow);
+        }
+
+        window.addEventListener("resize", initSnow);
+        initSnow();
+        drawSnow();
+    </script>
+
+</body>
+</html>
