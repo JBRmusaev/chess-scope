@@ -59,6 +59,7 @@
             z-index: 0;
         }
 
+        /* Шапка */
         header {
             position: relative;
             z-index: 2;
@@ -143,6 +144,7 @@
             background: rgba(56, 189, 248, 0.28);
         }
 
+        /* Контейнер */
         main {
             position: relative;
             z-index: 2;
@@ -220,6 +222,7 @@
             border-radius: 14px;
         }
 
+        /* Верхний блок профиля */
         .profile-top {
             display: flex;
             justify-content: space-between;
@@ -300,6 +303,7 @@
             border: 1px solid var(--border-subtle);
         }
 
+        /* Рейтинги */
         .ratings-row {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -338,6 +342,7 @@
             font-weight: 500;
         }
 
+        /* Секция: Стиль игры и Статистика */
         .two-col {
             display: grid;
             grid-template-columns: 1.15fr 1fr;
@@ -355,6 +360,8 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
         .panel-title {
@@ -491,6 +498,7 @@
             color: var(--text-secondary);
         }
 
+        /* Таблица истории партий */
         .table-wrap {
             width: 100%;
             overflow-x: auto;
@@ -574,14 +582,52 @@
 
         .opening-text {
             color: var(--text-secondary);
-            max-width: 260px;
+            max-width: 240px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
+        /* Кнопка проверки античита */
+        .check-btn {
+            background: rgba(251, 191, 36, 0.12);
+            color: var(--accent-gold);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 6px;
+            padding: 5px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .check-btn:hover:not(:disabled) {
+            background: rgba(251, 191, 36, 0.24);
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+
+        .check-btn:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .btn-spinner {
+            width: 11px;
+            height: 11px;
+            border: 2px solid rgba(251, 191, 36, 0.3);
+            border-top-color: var(--accent-gold);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+
         .ac-pill {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             padding: 4px 10px;
             border-radius: 6px;
             font-size: 12px;
@@ -605,6 +651,17 @@
             background: rgba(251, 113, 133, 0.15);
         }
 
+        .ac-neutral {
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .method-tag {
+            font-size: 10px;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
         .watch-link {
             color: var(--accent-ice);
             text-decoration: none;
@@ -621,6 +678,14 @@
 
         .watch-link:hover {
             background: rgba(56, 189, 248, 0.22);
+        }
+
+        .disclaimer-note {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 11px;
+            color: var(--text-muted);
         }
 
         footer {
@@ -679,6 +744,7 @@
 
         <div class="dashboard" id="dashboard">
             
+            <!-- Профиль -->
             <section class="glass-card profile-top">
                 <div class="user-meta">
                     <div class="avatar" id="user-avatar">?</div>
@@ -700,6 +766,7 @@
                 <div class="analyzed-info" id="analyzed-count">Партий в выборке: 0</div>
             </section>
 
+            <!-- Рейтинги -->
             <section class="ratings-row">
                 <div class="glass-card rating-item">
                     <div class="rating-label">Bullet</div>
@@ -719,6 +786,7 @@
                 </div>
             </section>
 
+            <!-- Стиль игры и Статистика -->
             <section class="two-col">
                 <div class="glass-card panel">
                     <div class="panel-head">
@@ -776,6 +844,7 @@
                 </div>
             </section>
 
+            <!-- История последних партий -->
             <section class="glass-card panel">
                 <div class="panel-head">
                     <span class="panel-title">Последние партии и античит-оценка</span>
@@ -790,12 +859,16 @@
                                 <th>Игроки</th>
                                 <th>Итог</th>
                                 <th>Дебют</th>
-                                <th>Риск движка</th>
+                                <th>Индекс движка</th>
                                 <th>Партия</th>
                             </tr>
                         </thead>
                         <tbody id="games-tbody"></tbody>
                     </table>
+                </div>
+
+                <div class="disclaimer-note">
+                    Индекс подозрительности — экспериментальная оценка совпадения ходов с движком, а не доказательство нарушения правил.
                 </div>
             </section>
 
@@ -852,22 +925,63 @@
             return { label: "Поражение", cls: "res-loss" };
         }
 
-        function createAnticheatPill(percent) {
-            const val = Math.max(0, Math.min(100, Number(percent) || 0));
+        function renderAnticheatResult(container, acData) {
+            container.innerHTML = "";
             const span = document.createElement("span");
             span.className = "ac-pill";
 
-            if (val >= 65) {
+            if (!acData || acData.status === "insufficient_data" || acData.score === null || acData.score === undefined) {
+                span.classList.add("ac-neutral");
+                span.textContent = "Недостаточно данных";
+                container.appendChild(span);
+                return;
+            }
+
+            const val = Math.max(0, Math.min(100, Number(acData.score)));
+            const methodLabel = acData.method && acData.method.includes("heuristic") ? "эвристика" : "ML";
+
+            if (val >= 80) {
                 span.classList.add("ac-high");
-                span.textContent = val + "% • Высокий";
-            } else if (val >= 30) {
+                span.innerHTML = `${val}% • Высокий <span class="method-tag">(${methodLabel})</span>`;
+            } else if (val >= 50) {
                 span.classList.add("ac-mid");
-                span.textContent = val + "% • Средний";
+                span.innerHTML = `${val}% • Средний <span class="method-tag">(${methodLabel})</span>`;
             } else {
                 span.classList.add("ac-low");
-                span.textContent = val + "% • Чисто";
+                span.innerHTML = `${val}% • Низкий <span class="method-tag">(${methodLabel})</span>`;
             }
-            return span;
+
+            container.appendChild(span);
+        }
+
+        function createCheckButton(gameId, targetUser, cellContainer) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "check-btn";
+            btn.textContent = "Проверить";
+
+            btn.addEventListener("click", async function() {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="btn-spinner"></span><span>Проверка...</span>';
+
+                try {
+                    const url = `/analyze-game/${encodeURIComponent(gameId)}?username=${encodeURIComponent(targetUser)}`;
+                    const res = await fetch(url, { method: "POST" });
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        throw new Error(data.detail || "Ошибка");
+                    }
+
+                    renderAnticheatResult(cellContainer, data);
+                } catch (err) {
+                    btn.disabled = false;
+                    btn.textContent = "Повторить";
+                    btn.title = err.message || "Не удалось проверить партию";
+                }
+            });
+
+            return btn;
         }
 
         async function loadPlayerData() {
@@ -914,6 +1028,7 @@
                 titleEl.style.display = "inline-block";
             }
 
+            // Рейтинги
             ["bullet", "blitz", "rapid", "classical"].forEach(mode => {
                 const el = document.getElementById("rating-" + mode);
                 const formatted = formatRating(data.ratings?.[mode]);
@@ -921,6 +1036,7 @@
                 if (formatted.unrated) el.classList.add("unrated");
             });
 
+            // Стиль игры
             const ps = data.playstyle || {};
             document.getElementById("playstyle-name").textContent = ps.style || "Не определено";
             document.getElementById("similar-gm").textContent = ps.similar_gm || "—";
@@ -951,6 +1067,7 @@
                 });
             });
 
+            // Общая статистика
             const stats = data.stats || {};
             const total = stats.count_games || 0;
             const wins = stats.count_wins || 0;
@@ -979,6 +1096,7 @@
                 });
             }
 
+            // Таблица партий
             const tbody = document.getElementById("games-tbody");
             tbody.innerHTML = "";
 
@@ -992,12 +1110,14 @@
             games.forEach(game => {
                 const tr = document.createElement("tr");
 
+                // 1. Режим
                 const tdSpeed = document.createElement("td");
                 const spanSpeed = document.createElement("span");
                 spanSpeed.className = "speed-text";
                 spanSpeed.textContent = game.speed || "standard";
                 tdSpeed.appendChild(spanSpeed);
 
+                // 2. Игроки
                 const tdPlayers = document.createElement("td");
                 const playersCol = document.createElement("div");
                 playersCol.className = "players-col";
@@ -1025,6 +1145,7 @@
                 playersCol.appendChild(rowB);
                 tdPlayers.appendChild(playersCol);
 
+                // 3. Результат
                 const tdRes = document.createElement("td");
                 const outcome = getGameOutcome(game, name);
                 const spanRes = document.createElement("span");
@@ -1032,14 +1153,21 @@
                 spanRes.textContent = outcome.label;
                 tdRes.appendChild(spanRes);
 
+                // 4. Дебют
                 const tdOpening = document.createElement("td");
                 tdOpening.className = "opening-text";
                 tdOpening.textContent = game.opening || "—";
                 tdOpening.title = game.opening || "";
 
+                // 5. Античит (кнопка "Проверить" или уже закэшированный результат)
                 const tdAc = document.createElement("td");
-                tdAc.appendChild(createAnticheatPill(game.anticheat_percent));
+                if (game.anticheat) {
+                    renderAnticheatResult(tdAc, game.anticheat);
+                } else if (game.id) {
+                    tdAc.appendChild(createCheckButton(game.id, name, tdAc));
+                }
 
+                // 6. Ссылка на партию на Lichess
                 const tdLink = document.createElement("td");
                 if (game.id) {
                     const link = document.createElement("a");
@@ -1064,6 +1192,7 @@
 
         loadPlayerData();
 
+        // --- ЧАСТИЦЫ НА ФОНЕ ---
         const canvas = document.getElementById("snow-canvas");
         const ctx = canvas.getContext("2d");
         let width, height, flakes;

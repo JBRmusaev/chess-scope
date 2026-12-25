@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.models import Player
+from ml.playstyle_ml import analyze_playstyle
 
 app = FastAPI()
 
@@ -30,6 +31,11 @@ def start_page():
     return FileResponse(FRONTEND_DIR / "index.html")
 
 
+@app.get("/index.html")
+def start_page2():
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+
 @app.get("/player.html")
 def player_page():
     return FileResponse(FRONTEND_DIR / "player.html")
@@ -46,7 +52,7 @@ def get_player_full_stats(username: str):
                             detail="Игрок не найден")
 
     response = player.get_data()
-    response["playstyle"] = predict_playstyle(player)
+    response["playstyle"] = analyze_playstyle(player)
     response["anticheat"] = predict_anticheat(player)
     return response
 
@@ -56,31 +62,6 @@ def get_player_full_stats(username: str):
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-def predict_playstyle(player: Player) -> dict:
-    """Твоя модель стиля игры."""
-    return {
-        "style": "Агрессивный тактик",
-        "similar_gm": "Михаил Таль",
-        "metrics": {
-            "Агрессия": 82,
-            "Позиционность": 55,
-            "Эндшпиль": 65,
-            "Риск": 75,
-        },
-    }
 
 def predict_anticheat(player: Player) -> dict:
     """Модель друга на процент читерства."""
