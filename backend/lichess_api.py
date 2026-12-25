@@ -61,19 +61,23 @@ def get_player_games(username: str, max_games: int = 15) -> list[dict]:
             continue
 
         game = json.loads(line)
-        players = game.get("players", {})
+        players = game.get("players") or {}
+        white_user = (players.get("white") or {}).get("user") or {}
+        black_user = (players.get("black") or {}).get("user") or {}
+        opening = game.get("opening") or {}
 
         clean_games.append({
             "id": game.get("id"),
             "speed": game.get("speed"),
             "winner": game.get("winner"),
             "status": game.get("status"),
-            "white_user": players.get("white", {}).get("user", {}).get("name"),
-            "black_user": players.get("black", {}).get("user", {}).get("name"),
-            "opening": game.get("opening", {}).get("name"),
+            "white_user": white_user.get("name"),
+            "black_user": black_user.get("name"),
+            "opening": opening.get("name"),
             "pgn": game.get("pgn"),
             "clocks": game.get("clocks", []),
             "evals": game.get("evals", []),
         })
+
 
     return clean_games
