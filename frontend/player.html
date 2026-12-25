@@ -59,7 +59,6 @@
             z-index: 0;
         }
 
-        /* Шапка */
         header {
             position: relative;
             z-index: 2;
@@ -144,7 +143,6 @@
             background: rgba(56, 189, 248, 0.28);
         }
 
-        /* Контейнер */
         main {
             position: relative;
             z-index: 2;
@@ -222,7 +220,6 @@
             border-radius: 14px;
         }
 
-        /* Верхний блок профиля */
         .profile-top {
             display: flex;
             justify-content: space-between;
@@ -303,7 +300,6 @@
             border: 1px solid var(--border-subtle);
         }
 
-        /* Рейтинги */
         .ratings-row {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -342,7 +338,6 @@
             font-weight: 500;
         }
 
-        /* Секция: Стиль игры и Статистика */
         .two-col {
             display: grid;
             grid-template-columns: 1.15fr 1fr;
@@ -498,7 +493,6 @@
             color: var(--text-secondary);
         }
 
-        /* Таблица истории партий */
         .table-wrap {
             width: 100%;
             overflow-x: auto;
@@ -588,7 +582,6 @@
             text-overflow: ellipsis;
         }
 
-        /* Кнопка проверки античита */
         .check-btn {
             background: rgba(251, 191, 36, 0.12);
             color: var(--accent-gold);
@@ -654,12 +647,6 @@
         .ac-neutral {
             color: var(--text-muted);
             background: rgba(255, 255, 255, 0.06);
-        }
-
-        .method-tag {
-            font-size: 10px;
-            opacity: 0.8;
-            font-weight: 500;
         }
 
         .watch-link {
@@ -938,17 +925,16 @@
             }
 
             const val = Math.max(0, Math.min(100, Number(acData.score)));
-            const methodLabel = acData.method && acData.method.includes("heuristic") ? "эвристика" : "ML";
 
             if (val >= 80) {
                 span.classList.add("ac-high");
-                span.innerHTML = `${val}% • Высокий <span class="method-tag">(${methodLabel})</span>`;
+                span.textContent = val + "% • Высокий";
             } else if (val >= 50) {
                 span.classList.add("ac-mid");
-                span.innerHTML = `${val}% • Средний <span class="method-tag">(${methodLabel})</span>`;
+                span.textContent = val + "% • Средний";
             } else {
                 span.classList.add("ac-low");
-                span.innerHTML = `${val}% • Низкий <span class="method-tag">(${methodLabel})</span>`;
+                span.textContent = val + "% • Низкий";
             }
 
             container.appendChild(span);
@@ -1159,7 +1145,7 @@
                 tdOpening.textContent = game.opening || "—";
                 tdOpening.title = game.opening || "";
 
-                // 5. Античит (кнопка "Проверить" или уже закэшированный результат)
+                // 5. Античит
                 const tdAc = document.createElement("td");
                 if (game.anticheat) {
                     renderAnticheatResult(tdAc, game.anticheat);
@@ -1192,7 +1178,6 @@
 
         loadPlayerData();
 
-        // --- ЧАСТИЦЫ НА ФОНЕ ---
         const canvas = document.getElementById("snow-canvas");
         const ctx = canvas.getContext("2d");
         let width, height, flakes;

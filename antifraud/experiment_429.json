@@ -1,0 +1,44 @@
+{
+  "held_out_games": 86,
+  "reference_alert_rate_at_80": 0.03488372093023256,
+  "reference_mean_score": 28.837209302325583,
+  "simulated": {
+    "0.25": {
+      "roc_auc": 0.7552055164954029,
+      "average_precision": 0.7414288645553854,
+      "alert_rate_at_80": 0.13953488372093023,
+      "mean_score": 50.27906976744186
+    },
+    "0.5": {
+      "roc_auc": 0.9501757706868578,
+      "average_precision": 0.9427642702018968,
+      "alert_rate_at_80": 0.5348837209302325,
+      "mean_score": 78.63953488372093
+    },
+    "0.75": {
+      "roc_auc": 0.9987831260140617,
+      "average_precision": 0.9986942816512855,
+      "alert_rate_at_80": 0.9883720930232558,
+      "mean_score": 96.22093023255815
+    },
+    "1.0": {
+      "roc_auc": 1,
+      "average_precision": 1,
+      "alert_rate_at_80": 1,
+      "mean_score": 100
+    }
+  },
+  "train_games": 257,
+  "calibration_games": 86,
+  "cohorts": 0,
+  "engine_config": {
+    "engine": "Stockfish 17.1",
+    "depth": 12,
+    "opening_plies": 16,
+    "max_plies": 240,
+    "max_abs_cp": 500,
+    "mate_score": 10000,
+    "multipv": 3
+  },
+  "caveat": "Unverified reference games and feature-level simulated assistance; not real cheating labels."
+}

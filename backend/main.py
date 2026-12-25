@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.models import Player
 from ml.playstyle_ml import analyze_playstyle
+from antifraud import AntiFraud
 
 app = FastAPI()
 
@@ -25,6 +26,8 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 # Подключаем папку frontend, чтобы открывались player.html, CSS и JS
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
+# Простой словарь, чтобы запомнить PGN партий для кнопки "Проверить"
+saved_pgns = {}
 
 @app.get("/")
 def start_page():
@@ -51,10 +54,30 @@ def get_player_full_stats(username: str):
         raise HTTPException(status_code=400,
                             detail="Игрок не найден")
 
+    # Запоминаем PGN каждой партии по её ID
+    for g in player.games:
+        saved_pgns[g["id"]] = g["pgn"]
+
     response = player.get_data()
     response["playstyle"] = analyze_playstyle(player)
-    response["anticheat"] = predict_anticheat(player)
     return response
+
+
+@app.post("/analyze-game/{game_id}")
+def predict_anticheat(game_id: str, username: str):
+    """Твоя функция predict_anticheat — вызывается при нажатии на кнопку в таблице."""
+    pgn = saved_pgns.get(game_id)
+    if not pgn:
+        raise HTTPException(status_code=404, detail="Партия не найдена")
+
+    with AntiFraud(depth=12) as detector:
+        res = detector.analyze(pgn, username)
+
+    return {
+        "status": res.get("status"),
+        "score": res.get("score"),
+        "method": res.get("method"),
+    }
 
     
 

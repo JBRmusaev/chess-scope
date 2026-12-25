@@ -1,0 +1,12 @@
+[Event "Illustrative test game"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "DemoWhite"]
+[Black "DemoBlack"]
+[Result "1/2-1/2"]
+[WhiteElo "1700"]
+[BlackElo "1700"]
+[TimeControl "300+3"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. c4 c6 12. Nc3 Bb7 13. a3 Re8 14. Ba2 Bf8 15. Be3 h6 16. Qc2 Rc8 17. Rad1 Qc7 18. dxe5 dxe5 19. b4 c5 20. cxb5 cxb4 21. axb4 Bxb4 22. Qb3 Bxc3 23. Qxf7+ Kh8 24. Nh4 Nf8 1/2-1/2
